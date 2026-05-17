@@ -25,8 +25,8 @@ if __name__ == '__main__':
     differential_builder = BackupBuilder(DifferentialBackup, 7 * 24)
     incremental_builder = BackupBuilder(IncrementalBackup, 8)
 
-    full_scavenger = Scavenger(FullBackup, 91*24)
-    differential_scavenger = Scavenger(DifferentialBackup, 30 * 24)
+    full_scavenger = Scavenger(FullBackup, 3*28*24)
+    differential_scavenger = Scavenger(DifferentialBackup, 28 * 24)
     incremental_scavenger = Scavenger(IncrementalBackup, 14 * 24)
 
     builders = [full_builder, differential_builder, incremental_builder]
@@ -38,6 +38,10 @@ if __name__ == '__main__':
         year = ceil((counter_hours + 1) / (24 * 365))
         # print(counter_hours, all_hours)
         # print(year)
+
+        backups = full_scavenger.alive_backups(backups, counter_hours)
+        backups = differential_scavenger.alive_backups(backups, counter_hours)
+        backups = incremental_scavenger.alive_backups(backups, counter_hours)
 
         all_data = 0
         for i in range(year):
@@ -62,10 +66,6 @@ if __name__ == '__main__':
         ts.backup = backup
         ts.all_data = all_data
         backups.append(ts)
-
-        backups = full_scavenger.alive_backups(backups, counter_hours)
-        backups = differential_scavenger.alive_backups(backups, counter_hours)
-        backups = incremental_scavenger.alive_backups(backups, counter_hours)
         # print(backups)
 
         dct_summ[counter_hours] =  sum([tch.backup.size for tch in backups if tch.backup is not None])
@@ -146,3 +146,50 @@ if __name__ == '__main__':
             )
 
     console.print(storage_table)
+
+    import matplotlib.pyplot as plt
+    from datetime import datetime, timedelta
+    import matplotlib.dates as mdates
+
+    # Начальная дата симуляции
+    start_date = datetime(2025, 1, 1)
+
+    # Ось X — реальные даты
+    x = [
+        start_date + timedelta(hours=hour)
+        for hour in dct_summ.keys()
+    ]
+
+    # Ось Y — объем в TB
+    y = [
+        value / 1024
+        for value in dct_summ.values()
+    ]
+
+    plt.figure(figsize=(16, 8))
+
+    plt.plot(x, y)
+
+    plt.xlabel("Дата")
+    plt.ylabel("Требуемое место (TB)")
+    plt.title("Рост требуемого места для резервных копий")
+
+    # Больше подписей по X
+    ax = plt.gca()
+
+    # Основные метки — каждый месяц
+    ax.xaxis.set_major_locator(mdates.MonthLocator(interval=3))
+
+    # Формат даты
+    ax.xaxis.set_major_formatter(mdates.DateFormatter('%Y-%m'))
+
+    # Дополнительная сетка по неделям
+    ax.xaxis.set_minor_locator(mdates.WeekdayLocator())
+
+    plt.grid(True)
+
+    # Поворот подписей
+    # plt.xticks(rotation=45)
+
+    plt.tight_layout()
+    plt.show()

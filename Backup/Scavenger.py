@@ -16,7 +16,7 @@ class Scavenger[T]:
             if tch.backup is not None:
                 create_time = tch.backup.create_time
 
-                if isinstance(tch.backup, self.backup_cls) and create_time + self.live_time >= current_time:
+                if isinstance(tch.backup, self.backup_cls) and create_time + self.live_time > current_time:
                     alive_backups.append(tch)
                 elif not isinstance(tch.backup, self.backup_cls):
                     alive_backups.append(tch)
