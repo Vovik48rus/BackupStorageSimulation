@@ -18,6 +18,7 @@ if __name__ == '__main__':
         3: 1378.0,
         4: 1516.0,
         5: 1668.0,
+        6: 1668.0,
     }
 
     all_hours = 5 * 365 * 24
@@ -39,16 +40,16 @@ if __name__ == '__main__':
         # print(counter_hours, all_hours)
         # print(year)
 
-        backups = full_scavenger.alive_backups(backups, counter_hours)
-        backups = differential_scavenger.alive_backups(backups, counter_hours)
-        backups = incremental_scavenger.alive_backups(backups, counter_hours)
+        backups = full_scavenger.alive_backups(backups, counter_hours + 1)
+        backups = differential_scavenger.alive_backups(backups, counter_hours + 1)
+        backups = incremental_scavenger.alive_backups(backups, counter_hours + 1)
 
         all_data = 0
         for i in range(year):
-            all_data += monthly_growth_by_year[year] * 12 * (counter_hours - i * 365 * 24 + 1) / (365 * 24)
+            all_data += monthly_growth_by_year[i + 1] * 12 * min(counter_hours - i * 365 * 24 + 1, 365 * 24) / (365 * 24)
             # print(all_data)
 
-        need_backups = [builder.is_time_up(counter_hours) for builder in builders]
+        need_backups = [builder.is_time_up(counter_hours + 1) for builder in builders]
 
         backup = None
         if True in need_backups:
@@ -56,7 +57,7 @@ if __name__ == '__main__':
             backup_builder = builders[backup_inx]
 
             backup_data = BackupData()
-            backup_data.create_time = counter_hours
+            backup_data.create_time = counter_hours + 1
             backup_data.backups = backups
             backup_data.current_growth = monthly_growth_by_year[year]
             backup_data.all_data = all_data
@@ -68,10 +69,12 @@ if __name__ == '__main__':
         backups.append(ts)
         # print(backups)
 
-        dct_summ[counter_hours] =  sum([tch.backup.size for tch in backups if tch.backup is not None])
+        dct_summ[counter_hours + 1] =  sum([tch.backup.size for tch in backups if tch.backup is not None])
 
 
     print(backups)
+
+    console = Console()
 
     table = Table(title="Backup Storage Simulation")
 
@@ -82,8 +85,6 @@ if __name__ == '__main__':
     table.add_column("Тип бэкапа", justify="left")
     table.add_column("Размер бэкапа (GB)", justify="right")
     table.add_column("Объем данных (GB)", justify="right")
-
-    dct = {key: 0 for key in monthly_growth_by_year.keys()}
 
     for idx, backup in enumerate(backups):
         if backup.backup is not None:
@@ -105,10 +106,11 @@ if __name__ == '__main__':
                 f"{backup.all_data:.2f}",
             )
 
-            dct[year] += backup.backup.size
-
-    console = Console()
     console.print(table)
+
+    dct = {}
+    for year in range(1, max(monthly_growth_by_year.keys())):
+        dct[year] = dct_summ[year * 365 * 24]
 
     # Статистика по годам
     summary_table = Table(title="Статистика по годам")
@@ -133,14 +135,17 @@ if __name__ == '__main__':
     storage_table.add_column("Занято места (TB)", justify="right")
 
     for key, value in dct_summ.items():
-        # вывод каждые 12 дней
-        if key % (24 * 12) == 0:
-            day = ceil((key + 1) / 24)
+        if key % (24 * 30) == 0:
+            hour = key
+            day = ceil((hour + 1) / 24)
             year = ceil(day / 365)
 
+            local_hour = (hour + 1) - (day - 1) * 24
+            local_day = day - (year - 1) * 365
+
             storage_table.add_row(
-                str(key),
-                str(day),
+                str(local_hour),
+                str(local_day),
                 str(year),
                 f"{value / 1024:.2f}"
             )
@@ -193,3 +198,4 @@ if __name__ == '__main__':
 
     plt.tight_layout()
     plt.show()
+
